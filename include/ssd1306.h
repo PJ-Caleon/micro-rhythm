@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#define SSD1306_ADDR 0x3Cu;
+#define SSD1306_ADDR 0x3Cu
 #define SSD1306_W 128
 #define SSD1306_H 64
 #define SSD1306_BYTES (SSD1306_H * SSD1306_W / 8)

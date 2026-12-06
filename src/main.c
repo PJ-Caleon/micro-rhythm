@@ -7,7 +7,9 @@
 #include "game_logic.h"
 #include "gpio.h"
 #include "helper.h"
+#include "i2c.h"
 #include "rng.h"
+#include "ssd1306.h"
 #include "task.h"
 #include "usart.h"
 #include <stdint.h>
@@ -42,22 +44,42 @@ static void game_task(void *arg) {
   }
 }
 
+// OLED test
+static void display_task(void *arg) {
+  (void)arg;
+
+  vTaskDelay(pdMS_TO_TICKS(100));
+  while (ssd1306_init() != 0) {
+    vTaskDelay(pdMS_TO_TICKS(100));
+  }
+
+  for (int x = 0;; x = (x + 2) % 120) {
+    ssd1306_clear();
+    ssd1306_text(0, 0, "0123456789");
+    ssd1306_fill_rect(x, 30, 8, 8, 1);
+    ssd1306_swap();
+    vTaskDelay(1);
+  }
+}
+
 int main(void) {
-  // setup
   clock_init();
 
   gpio_clock_init();
   buttons_init();
   pot_init();
+  oled_init();
 
   dma_init();
   adc_init();
   usart_init();
+  i2c_init();
 
   xTaskCreate(game_task, "game", 256, NULL, tskIDLE_PRIORITY + 1, &game_handle);
   xTaskCreate(button_task, "btn", 128, (void *)game_handle,
               tskIDLE_PRIORITY + 2, NULL);
   xTaskCreate(serial_task, "serial", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
+  xTaskCreate(display_task, "disp", 256, NULL, tskIDLE_PRIORITY + 1, NULL);
 
   vTaskStartScheduler();
 }
