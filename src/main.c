@@ -17,6 +17,10 @@
 
 static TaskHandle_t game_handle;
 
+static volatile uint8_t obj_x = 0;
+static volatile uint8_t obj_y = 64;
+static volatile uint32_t swap_fail = 0;
+
 void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName) {
   (void)xTask;
   (void)pcTaskName;
@@ -28,11 +32,14 @@ void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName) {
 static void serial_task(void *arg) {
   (void)arg;
   for (;;) {
-    // serial_print("pot", player_position());
+    serial_print("obj_x", obj_x);
+    serial_print("obj_y", obj_y);
+    serial_print("swap_fail", swap_fail);
+
+    // serial_print("pot",    player_position());
     // serial_print("button", buttons_read());
     // serial_print("falling", object_falling(1));
     // serial_print("rng", random(0xABCDABCD));
-
     vTaskDelay(pdMS_TO_TICKS(200));
   }
 }
@@ -45,7 +52,32 @@ static void game_task(void *arg) {
   }
 }
 
-static void player_move_task(void *arg) {
+void new_object(void) {
+  int64_t r;
+  do {
+    r = random(0xABCDABCD);
+  } while (r <= 0);
+
+  uint8_t col = spawn_pos((char *)spawn(DROP_SPEED, (uint32_t)r));
+  obj_x = (uint8_t)(col * (SCREEN_W - 1) / (SPAWN_COLUMNS - 1));
+}
+
+static void object_task(void *arg) {
+  (void)arg;
+  uint8_t prev_y = 0;
+
+  for (;;) {
+    uint8_t y = object_falling(FALL_SPEED);
+    if (y > prev_y) {
+      new_object();
+    }
+    prev_y = y;
+    obj_y = y;
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+}
+
+static void display_task(void *arg) {
   (void)arg;
 
   vTaskDelay(pdMS_TO_TICKS(100));
@@ -55,43 +87,14 @@ static void player_move_task(void *arg) {
 
   for (;;) {
     int pos = (int)player_position();
+
     ssd1306_clear();
     ssd1306_fill_rect(pos - PLAYER_WIDTH / 2, SCREEN_H - PLAYER_HEIGHT,
                       PLAYER_WIDTH, PLAYER_HEIGHT, 1);
-    ssd1306_swap();
-    vTaskDelay(1);
-  }
-}
-
-static void pixel_fall_task(void *arg) {
-  (void)arg;
-
-  vTaskDelay(pdMS_TO_TICKS(100));
-  while (ssd1306_init() != 0) {
-    vTaskDelay(pdMS_TO_TICKS(100));
-  }
-
-  const int columns = 10;
-  uint8_t x = 0;
-  uint8_t prev_y = 0;
-
-  for (;;) {
-    uint8_t y = object_falling(1000);
-
-    if (y > prev_y) {
-      int64_t r;
-      do {
-        r = random(0xABCDABCD);
-      } while (r <= 0);
-
-      uint8_t col = spawn_pos((char *)spawn(DROP_SPEED, (uint32_t)r));
-      x = (uint8_t)(col * (SSD1306_W - 1) / (columns - 1));
+    ssd1306_fill_rect(obj_x, SCREEN_H - obj_y, 2, 2, 1);
+    if (ssd1306_swap() != 0) {
+      swap_fail++;
     }
-    prev_y = y;
-
-    ssd1306_clear();
-    ssd1306_fill_rect(x, SSD1306_H - y, 2, 2, 1);
-    ssd1306_swap();
     vTaskDelay(1);
   }
 }
@@ -113,10 +116,9 @@ int main(void) {
   xTaskCreate(button_task, "btn", 128, (void *)game_handle,
               tskIDLE_PRIORITY + 2, NULL);
   xTaskCreate(serial_task, "serial", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
-  xTaskCreate(player_move_task, "player", 256, NULL, tskIDLE_PRIORITY + 1,
-              NULL);
-  xTaskCreate(pixel_fall_task, "pixel_fall", 256, NULL, tskIDLE_PRIORITY + 1,
-              NULL);
+  // Need to fix this function, this is causing blocker
+  // xTaskCreate(object_task, "object", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
+  xTaskCreate(display_task, "display", 256, NULL, tskIDLE_PRIORITY + 1, NULL);
 
   vTaskStartScheduler();
 }

@@ -17,6 +17,9 @@
 #define ARENA_X_MIN 0
 #define ARENA_X_MAX 128
 
+#define FALL_SPEED 1000
+#define SPAWN_COLUMNS 10
+
 extern uint32_t player_health;
 extern uint32_t score;
 

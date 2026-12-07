@@ -1,8 +1,10 @@
 #include "i2c.h"
+#include "gpio.h"
 #include "helper.h"
 #include "stm32f401.h"
 
 #define TRIES 3000000u
+#define BUSY_TRIES 100000u
 #define DMA_S6_FLAGS (BIT(16) | BIT(18) | BIT(19) | BIT(20) | BIT(21))
 
 void i2c_init(void) {
@@ -26,6 +28,9 @@ void i2c_init(void) {
 }
 
 int i2c_write_dma(uint8_t addr7, const uint8_t *buf, uint16_t len) {
+  if (wait_flag(&I2C1->SR2, I2C_SR2_BUSY, 0, BUSY_TRIES))
+    goto fail;
+
   I2C1->CR1 |= I2C_CR1_START;
   if (wait_flag(&I2C1->SR1, I2C_SR1_SB, 1, TRIES))
     goto fail;
@@ -49,6 +54,7 @@ int i2c_write_dma(uint8_t addr7, const uint8_t *buf, uint16_t len) {
 
 fail:
   I2C1->CR1 |= I2C_CR1_STOP;
+  i2c_bus_recover();
   i2c_init();
   return -1;
 }
