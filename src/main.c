@@ -63,6 +63,39 @@ static void player_move_task(void *arg) {
   }
 }
 
+static void pixel_fall_task(void *arg) {
+  (void)arg;
+
+  vTaskDelay(pdMS_TO_TICKS(100));
+  while (ssd1306_init() != 0) {
+    vTaskDelay(pdMS_TO_TICKS(100));
+  }
+
+  const int columns = 10;
+  uint8_t x = 0;
+  uint8_t prev_y = 0;
+
+  for (;;) {
+    uint8_t y = object_falling(1000);
+
+    if (y > prev_y) {
+      int64_t r;
+      do {
+        r = random(0xABCDABCD);
+      } while (r <= 0);
+
+      uint8_t col = spawn_pos((char *)spawn(DROP_SPEED, (uint32_t)r));
+      x = (uint8_t)(col * (SSD1306_W - 1) / (columns - 1));
+    }
+    prev_y = y;
+
+    ssd1306_clear();
+    ssd1306_fill_rect(x, SSD1306_H - y, 2, 2, 1);
+    ssd1306_swap();
+    vTaskDelay(1);
+  }
+}
+
 int main(void) {
   clock_init();
 
@@ -81,6 +114,8 @@ int main(void) {
               tskIDLE_PRIORITY + 2, NULL);
   xTaskCreate(serial_task, "serial", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
   xTaskCreate(player_move_task, "player", 256, NULL, tskIDLE_PRIORITY + 1,
+              NULL);
+  xTaskCreate(pixel_fall_task, "pixel_fall", 256, NULL, tskIDLE_PRIORITY + 1,
               NULL);
 
   vTaskStartScheduler();

@@ -1,6 +1,8 @@
 #ifndef GAME_CONFIG_H
 #define GAME_CONFIG_H
 
+#include <stdint.h>
+
 #define SCREEN_W 128
 #define SCREEN_H 64
 
