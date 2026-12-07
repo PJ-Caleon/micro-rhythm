@@ -4,6 +4,7 @@
 #include "clock.h"
 #include "controller.h"
 #include "dma.h"
+#include "game_config.h"
 #include "game_logic.h"
 #include "gpio.h"
 #include "helper.h"
@@ -27,7 +28,7 @@ void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName) {
 static void serial_task(void *arg) {
   (void)arg;
   for (;;) {
-    // serial_print("pot",    player_position());
+    // serial_print("pot", player_position());
     // serial_print("button", buttons_read());
     // serial_print("falling", object_falling(1));
     // serial_print("rng", random(0xABCDABCD));
@@ -53,10 +54,20 @@ static void display_task(void *arg) {
     vTaskDelay(pdMS_TO_TICKS(100));
   }
 
-  for (int x = 0;; x = (x + 2) % 120) {
+  // for (int x = 0;; x = (x + 2) % 120) {
+  //  ssd1306_clear();
+  //  ssd1306_text(0, 0, "0123abcd");
+  //  ssd1306_fill_rect(x, 30, 8, 8, 1);
+  //  ssd1306_swap();
+  //  vTaskDelay(1);
+  // }
+
+  // test to display player platform
+  for (;;) {
+    int pos = (int)player_position();
     ssd1306_clear();
-    ssd1306_text(0, 0, "0123456789");
-    ssd1306_fill_rect(x, 30, 8, 8, 1);
+    ssd1306_fill_rect(pos - PLAYER_WIDTH / 2, SCREEN_H - PLAYER_HEIGHT,
+                      PLAYER_WIDTH, PLAYER_HEIGHT, 1);
     ssd1306_swap();
     vTaskDelay(1);
   }
