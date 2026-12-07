@@ -10,7 +10,7 @@
 #define DROP_SPEED 10
 
 // OLED is 128x32 pixels
-#define PLAYER_WIDTH 4
+#define PLAYER_WIDTH 18
 #define PLAYER_HEIGHT 2
 #define ARENA_X_MIN 0
 #define ARENA_X_MAX 128

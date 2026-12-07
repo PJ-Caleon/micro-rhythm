@@ -45,8 +45,7 @@ static void game_task(void *arg) {
   }
 }
 
-// OLED test
-static void display_task(void *arg) {
+static void player_move_task(void *arg) {
   (void)arg;
 
   vTaskDelay(pdMS_TO_TICKS(100));
@@ -54,15 +53,6 @@ static void display_task(void *arg) {
     vTaskDelay(pdMS_TO_TICKS(100));
   }
 
-  // for (int x = 0;; x = (x + 2) % 120) {
-  //  ssd1306_clear();
-  //  ssd1306_text(0, 0, "0123abcd");
-  //  ssd1306_fill_rect(x, 30, 8, 8, 1);
-  //  ssd1306_swap();
-  //  vTaskDelay(1);
-  // }
-
-  // test to display player platform
   for (;;) {
     int pos = (int)player_position();
     ssd1306_clear();
@@ -90,7 +80,8 @@ int main(void) {
   xTaskCreate(button_task, "btn", 128, (void *)game_handle,
               tskIDLE_PRIORITY + 2, NULL);
   xTaskCreate(serial_task, "serial", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
-  xTaskCreate(display_task, "disp", 256, NULL, tskIDLE_PRIORITY + 1, NULL);
+  xTaskCreate(player_move_task, "player", 256, NULL, tskIDLE_PRIORITY + 1,
+              NULL);
 
   vTaskStartScheduler();
 }
