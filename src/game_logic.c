@@ -7,7 +7,7 @@
 static uint32_t previous_clock = 0;
 static uint8_t y = 64;
 extern uint32_t player_health = 5;
-extern uint32_t score = 0;
+uint32_t score = 0;
 
 uint32_t game_clock(void) {
   uint32_t clock = millis();
@@ -86,6 +86,8 @@ uint8_t is_collision(uint8_t obj_x, uint8_t obj_y, uint32_t ply_x,
   if (ply_max < obj_min || ply_min > obj_max) {
     return 0;
   }
+
+  ply_press = set_threshold(1, 0, ply_press);
 
   if ((!ply_press) || !(obj_y <= HIT_RADIUS_Y)) {
     return 0;

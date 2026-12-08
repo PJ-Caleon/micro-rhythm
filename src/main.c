@@ -15,6 +15,8 @@
 #include "usart.h"
 #include <stdint.h>
 
+extern uint32_t score;
+
 static TaskHandle_t game_handle;
 
 static volatile uint8_t obj_x = 0;
@@ -89,6 +91,22 @@ static void display_task(void *arg) {
     int pos = (int)player_position();
 
     ssd1306_clear();
+
+    // Display button press
+    char line[16] = "BTN:";
+    line[4] = (char)('0' + buttons_read());
+    line[5] = '\0';
+    ssd1306_text(0, 0, line);
+
+    // scoring system
+    uint8_t hit = is_collision(obj_x, obj_y, pos, buttons_read());
+    scored(hit);
+
+    char score_line[16] = "S";
+    score_line[1] = (char)('0' + score);
+    score_line[2] = '\0';
+    ssd1306_text(0, 1, score_line);
+
     ssd1306_fill_rect(pos - PLAYER_WIDTH / 2, SCREEN_H - PLAYER_HEIGHT,
                       PLAYER_WIDTH, PLAYER_HEIGHT, 1);
     ssd1306_fill_rect(obj_x, SCREEN_H - obj_y, 2, 2, 1);
@@ -113,8 +131,8 @@ int main(void) {
   i2c_init();
 
   xTaskCreate(game_task, "game", 256, NULL, tskIDLE_PRIORITY + 1, &game_handle);
-  // xTaskCreate(button_task, "btn", 128, (void *)game_handle, tskIDLE_PRIORITY
-  // + 2, NULL);
+  xTaskCreate(button_task, "btn", 128, (void *)game_handle,
+              tskIDLE_PRIORITY + 2, NULL);
   // xTaskCreate(serial_task, "serial", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
   // Need to fix this function, this is causing blocker
   xTaskCreate(object_task, "object", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
