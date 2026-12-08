@@ -90,22 +90,26 @@ static void display_task(void *arg) {
 
     ssd1306_clear();
 
-    char line[16] = "HP:";
-    u32_to_str(player_health, &line[3]);
-    ssd1306_text(0, 0, line);
+    char health_line[16] = "HP:";
+    u32_to_str(player_health, &health_line[3]);
+    ssd1306_text(0, 0, health_line);
 
     static uint8_t counted = 0;
-    if (is_collision(obj_x, obj_y, pos, btn)) {
+    static uint8_t prev_oy = 64;
+    uint8_t oy = obj_y;
+
+    if (is_collision(obj_x, oy, pos, btn) && !counted) {
+      scored(1);
+      health(1);
+      counted = 1;
+    }
+    if (oy > prev_oy) {
       if (!counted) {
-        scored(1);
-        health(1);
-        counted = 1;
-      } else {
         health(0);
       }
-    }
-    if (obj_y > HIT_RADIUS_Y)
       counted = 0;
+    }
+    prev_oy = oy;
 
     char score_line[16] = "SCORE:";
     u32_to_str(score, &score_line[6]);
