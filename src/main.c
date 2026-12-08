@@ -15,8 +15,6 @@
 #include "usart.h"
 #include <stdint.h>
 
-extern uint32_t score;
-
 static TaskHandle_t game_handle;
 
 static volatile uint8_t obj_x = 0;
@@ -86,33 +84,36 @@ static void display_task(void *arg) {
   while (ssd1306_init() != 0) {
     vTaskDelay(pdMS_TO_TICKS(100));
   }
-
   for (;;) {
     int pos = (int)player_position();
+    uint8_t btn = buttons_read();
 
     ssd1306_clear();
 
-    // Display button press
     char line[16] = "BTN:";
-    line[4] = (char)('0' + buttons_read());
+    line[4] = (char)('0' + btn);
     line[5] = '\0';
     ssd1306_text(0, 0, line);
 
-    // scoring system
-    uint8_t hit = is_collision(obj_x, obj_y, pos, buttons_read());
-    scored(hit);
+    static uint8_t counted = 0;
+    if (is_collision(obj_x, obj_y, pos, btn)) {
+      if (!counted) {
+        scored(1);
+        counted = 1;
+      }
+    }
+    if (obj_y > HIT_RADIUS_Y)
+      counted = 0;
 
-    char score_line[16] = "S";
-    score_line[1] = (char)('0' + score);
-    score_line[2] = '\0';
-    ssd1306_text(0, 1, score_line);
+    char score_line[16] = "SCORE:";
+    u32_to_str(score, &score_line[6]);
+    ssd1306_text(0, 9, score_line);
 
     ssd1306_fill_rect(pos - PLAYER_WIDTH / 2, SCREEN_H - PLAYER_HEIGHT,
                       PLAYER_WIDTH, PLAYER_HEIGHT, 1);
     ssd1306_fill_rect(obj_x, SCREEN_H - obj_y, 2, 2, 1);
-    if (ssd1306_swap() != 0) {
+    if (ssd1306_swap() != 0)
       swap_fail++;
-    }
     vTaskDelay(1);
   }
 }
