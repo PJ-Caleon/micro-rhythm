@@ -6,7 +6,7 @@
 
 static uint32_t previous_clock = 0;
 static uint8_t y = 64;
-extern uint32_t player_health = 5;
+uint32_t player_health = 5;
 uint32_t score = 0;
 
 uint32_t game_clock(void) {

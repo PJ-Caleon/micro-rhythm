@@ -90,16 +90,18 @@ static void display_task(void *arg) {
 
     ssd1306_clear();
 
-    char line[16] = "BTN:";
-    line[4] = (char)('0' + btn);
-    line[5] = '\0';
+    char line[16] = "HP:";
+    u32_to_str(player_health, &line[3]);
     ssd1306_text(0, 0, line);
 
     static uint8_t counted = 0;
     if (is_collision(obj_x, obj_y, pos, btn)) {
       if (!counted) {
         scored(1);
+        health(1);
         counted = 1;
+      } else {
+        health(0);
       }
     }
     if (obj_y > HIT_RADIUS_Y)
