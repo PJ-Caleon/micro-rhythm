@@ -113,11 +113,11 @@ int main(void) {
   i2c_init();
 
   xTaskCreate(game_task, "game", 256, NULL, tskIDLE_PRIORITY + 1, &game_handle);
-  xTaskCreate(button_task, "btn", 128, (void *)game_handle,
-              tskIDLE_PRIORITY + 2, NULL);
-  xTaskCreate(serial_task, "serial", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
+  // xTaskCreate(button_task, "btn", 128, (void *)game_handle, tskIDLE_PRIORITY
+  // + 2, NULL);
+  // xTaskCreate(serial_task, "serial", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
   // Need to fix this function, this is causing blocker
-  // xTaskCreate(object_task, "object", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
+  xTaskCreate(object_task, "object", 128, NULL, tskIDLE_PRIORITY + 1, NULL);
   xTaskCreate(display_task, "display", 256, NULL, tskIDLE_PRIORITY + 1, NULL);
 
   vTaskStartScheduler();
