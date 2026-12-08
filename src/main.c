@@ -66,10 +66,14 @@ static void object_task(void *arg) {
   (void)arg;
   uint8_t prev_y = 0;
 
+  // millis check to increase fall speed
+  uint32_t fall_speed = FALL_SPEED;
+
   for (;;) {
-    uint8_t y = object_falling(FALL_SPEED);
+    uint8_t y = object_falling(fall_speed);
     if (y > prev_y) {
       new_object();
+      fall_speed += 500;
     }
     prev_y = y;
     obj_y = y;
@@ -79,16 +83,30 @@ static void object_task(void *arg) {
 
 static void display_task(void *arg) {
   (void)arg;
-
   vTaskDelay(pdMS_TO_TICKS(100));
   while (ssd1306_init() != 0) {
     vTaskDelay(pdMS_TO_TICKS(100));
   }
+
   for (;;) {
+    ssd1306_clear();
+
+    // game over
+    if (player_health == 0) {
+      char final_line[16] = "SCORE:";
+      u32_to_str(score, &final_line[6]);
+
+      ssd1306_text(30, 20, "GAME OVER");
+      ssd1306_text(30, 34, final_line);
+      if (ssd1306_swap() != 0)
+        swap_fail++;
+
+      vTaskDelay(pdMS_TO_TICKS(50));
+      continue;
+    }
+
     int pos = (int)player_position();
     uint8_t btn = buttons_read();
-
-    ssd1306_clear();
 
     char health_line[16] = "HP:";
     u32_to_str(player_health, &health_line[3]);
@@ -117,7 +135,7 @@ static void display_task(void *arg) {
 
     ssd1306_fill_rect(pos - PLAYER_WIDTH / 2, SCREEN_H - PLAYER_HEIGHT,
                       PLAYER_WIDTH, PLAYER_HEIGHT, 1);
-    ssd1306_fill_rect(obj_x, SCREEN_H - obj_y, 2, 2, 1);
+    ssd1306_fill_rect(obj_x, SCREEN_H - oy, 2, 2, 1);
     if (ssd1306_swap() != 0)
       swap_fail++;
     vTaskDelay(1);
